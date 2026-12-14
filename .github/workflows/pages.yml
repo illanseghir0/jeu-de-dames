@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.attempt1.outputs.page_url || steps.deployment.outputs.page_url }}
     defaults:
       run:
         working-directory: prototype-front
@@ -38,5 +38,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: prototype-front/.output/public
+      # the artifact can take a few seconds to become visible to deploy-pages:
+      # first attempt allowed to fail, second one after a pause
+      - id: attempt1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.attempt1.outcome == 'failure'
+        run: sleep 30
       - id: deployment
+        if: steps.attempt1.outcome == 'failure'
         uses: actions/deploy-pages@v5
